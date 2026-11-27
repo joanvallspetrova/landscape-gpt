@@ -7,7 +7,7 @@
   <title>Landscape GPT · Joan Valls i Petrova</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <script src="examples.js" defer></script>
+  <script src="examples.js?v=full" defer></script>
 </head>
 <body>
   <main>
@@ -15,7 +15,7 @@
       <nav class="demo-nav" aria-label="Project links">
         <a href="https://joanvallspetrova.com/#work">Joan Valls i Petrova</a>
         <a href="https://github.com/joanvallspetrova/landscape-gpt">View source</a>
-        <a href="https://github.com/joanvallspetrova/landscape-gpt/releases/tag/v1.0.0">Download model</a>
+        <a href="https://github.com/joanvallspetrova/landscape-gpt/releases/latest">Download model</a>
       </nav>
       <h1>Landscape GPT</h1>
       <p class="lead">Can a small GPT finish a landscape from half a photo?</p>
@@ -31,9 +31,9 @@
           <div class="field">
             <label for="example">Photo</label>
             <select id="example">
+              <option value="dunes">Great Sand Dunes</option>
               <option value="yosemite">Yosemite Valley</option>
               <option value="crater">Crater Lake</option>
-              <option value="dunes">Great Sand Dunes</option>
             </select>
           </div>
         </div>
@@ -41,25 +41,25 @@
       <p class="direction-note" id="direction-note" role="status">The model sees the left half and generates the right half.</p>
       <div class="gallery">
         <figure>
-          <img id="input-image" src="examples/yosemite-input.webp" alt="Yosemite Valley with the right half hidden" width="192" height="192">
+          <img id="input-image" src="examples/dunes-input.webp" alt="Great Sand Dunes with the right half hidden" width="192" height="192">
           <figcaption>Input · visible left half</figcaption>
         </figure>
         <figure>
-          <img id="result-1" src="examples/yosemite-1.webp" alt="Yosemite Valley with a generated right half, variation 1" width="192" height="192">
+          <img id="result-1" src="examples/dunes-1.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 1" width="192" height="192">
           <figcaption>Completion 1</figcaption>
         </figure>
         <figure>
-          <img id="result-2" src="examples/yosemite-2.webp" alt="Yosemite Valley with a generated right half, variation 2" width="192" height="192">
+          <img id="result-2" src="examples/dunes-2.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 2" width="192" height="192">
           <figcaption>Completion 2</figcaption>
         </figure>
         <figure>
-          <img id="result-3" src="examples/yosemite-3.webp" alt="Yosemite Valley with a generated right half, variation 3" width="192" height="192">
+          <img id="result-3" src="examples/dunes-3.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 3" width="192" height="192">
           <figcaption>Completion 3</figcaption>
         </figure>
       </div>
       <details class="original">
         <summary>Reveal the original photo</summary>
-        <img id="original-image" src="examples/yosemite-original.webp" alt="Original photo of Yosemite Valley, cropped to a square" width="192" height="192">
+        <img id="original-image" src="examples/dunes-original.webp" alt="Original photo of Great Sand Dunes, cropped to a square" width="192" height="192">
       </details>
     </section>
 
@@ -70,10 +70,10 @@
         <div><dt>Training photos</dt><dd>3,729</dd></div>
         <div><dt>Validation photos</dt><dd>414</dd></div>
         <div><dt>Image size</dt><dd>192 × 192</dd></div>
-        <div><dt>GPT parameters</dt><dd>956,288</dd></div>
+        <div><dt>GPT parameters</dt><dd>18.2 million</dd></div>
       </dl>
       <h3>What I checked</h3>
-      <p>I trained the GPT for 4,800 steps. It reached a next-token loss of <strong>2.223</strong> on 414 validation photos, down from 2.804 in my initial experiment with the same tokenizer. Every demo output keeps the visible half pixel for pixel. Fine detail can blur, and the join can be visible.</p>
+      <p>I trained the image tokenizer for 3,000 steps and the GPT for 6,000. The tokenizer reached <strong>25.70 dB PSNR</strong> when reconstructing photos from the validation split. Every demo output keeps the visible half pixel for pixel. Fine details can still blur, and the join can be visible.</p>
       <p class="sources">Training data from <a href="https://www.kaggle.com/datasets/arnaud58/landscape-pictures">Landscape Pictures</a>. Demo photos and credits on <a href="https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg">Yosemite Valley</a>, <a href="https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg">Crater Lake</a> and <a href="https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg">Great Sand Dunes</a>.</p>
     </section>
   </main>

@@ -155,7 +155,9 @@ def train(args):
 
     start = 0
     target = args.steps or defaults["steps"]
-    horizon = max(defaults["steps"], target)
+    # Keep the preset's schedule for short trials unless a run explicitly
+    # chooses its own horizon. Resume restores the schedule from the snapshot.
+    horizon = args.schedule_steps or max(defaults["steps"], target)
     best_loss = math.inf
     # Apply AdamW decay to weight matrices, and leave scalar gains and biases alone.
     decay = [parameter for parameter in model.parameters() if parameter.ndim >= 2]
@@ -190,7 +192,7 @@ def train(args):
         "dataset": args.data.name, "size": preset.size, "source": manifest.get("sourceFolder"),
         "steps": target, "device": device.type, "batchSize": batch_size,
         "accumulation": accumulation, "evalEvery": interval,
-        "direction": direction,
+        "direction": direction, "scheduleSteps": horizon,
     }
     settings_file = output / "settings.json"
     settings_temp = settings_file.with_suffix(".tmp")
@@ -269,6 +271,7 @@ def main():
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--steps", type=int, help="Total optimizer steps, including previous steps when resuming")
+    parser.add_argument("--schedule-steps", type=int, help="Learning-rate schedule length for a new run")
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--accumulation", type=int)
     parser.add_argument("--eval-every", type=int)
@@ -278,10 +281,12 @@ def main():
     parser.add_argument("--stop-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--progress-every", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    for key in ("steps", "batch_size", "accumulation", "eval_every", "validation_limit", "progress_every"):
+    for key in ("steps", "schedule_steps", "batch_size", "accumulation", "eval_every", "validation_limit", "progress_every"):
         value = getattr(args, key)
         if value is not None and value < 1:
             parser.error(f"--{key.replace('_', '-')} must be positive")
+    if args.resume and args.schedule_steps is not None:
+        parser.error("--schedule-steps applies to a new run. Resume uses the saved schedule.")
     train(args)
 
 

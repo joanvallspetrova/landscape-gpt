@@ -14,7 +14,7 @@ function showExample() {
   original.src = `${prefix}-original.webp`;
   original.alt = `Original photo of ${scene}, cropped to a square`;
   for (const [index, image] of completions.entries()) {
-    image.src = `${prefix}-${index + 1}.webp`;
+    image.src = `${prefix}-${index + 1}.webp?v=full`;
     image.alt = `${scene} with a generated right half, variation ${index + 1}`;
   }
 }

@@ -6,7 +6,7 @@ I trained a small GPT to finish a landscape from half a photo. The model sees th
 
 ## Run the released model
 
-Clone this repository and install PyTorch using the [PyTorch install guide](https://pytorch.org/get-started/locally/) and `python -m pip install -r requirements.txt`. Download [landscape-gpt-192.pt](https://github.com/joanvallspetrova/landscape-gpt/releases/download/v1.0.0/landscape-gpt-192.pt) into `runs/release/gpt/` and open the dashboard, or run:
+Clone this repository and install PyTorch using the [PyTorch install guide](https://pytorch.org/get-started/locally/) and `python -m pip install -r requirements.txt`. Download [landscape-gpt-192.pt](https://github.com/joanvallspetrova/landscape-gpt/releases/latest/download/landscape-gpt-192.pt) into `runs/release/gpt/` and open the dashboard, or run:
 
 ```powershell
 python -u -m landscape_gpt.inference --image path/to/photo.jpg --checkpoint runs/release/gpt/landscape-gpt-192.pt --output runs/release/demo.html
@@ -27,15 +27,15 @@ The checkpoint contains the GPT and its tokenizer. To train or resume training, 
 | --- | --- |
 | Dataset | Landscape Pictures, 3,729 training photos and 414 validation photos |
 | Resolution | 192 × 192 pixels |
-| Model | Mini GPT, 956,288 parameters |
-| Training | 600 tokenizer steps and 4,800 GPT steps |
+| Model | Full GPT, 18,210,432 parameters |
+| Training | 3,000 tokenizer steps and 6,000 GPT steps |
 | Hardware | NVIDIA GeForce RTX 3060 Laptop GPU |
-| Effective GPT batch | 8 images per step, processed in four microbatches of 2 |
+| Effective GPT batch | 4 images per step, processed one at a time |
 | Demo sampling | Three variations per photo, seed 42, temperature 0.85, top-k 64 |
 
 I verified that the visible half matches the input pixel for pixel in all nine demo outputs. The model can extend broad shapes and colours, but it can miss fine detail and leave a visible seam. The original photo gives a reference for each example.
 
-The released model scored **2.2232 validation loss** and **39.86% next-token accuracy** at step 4,800 on all 414 validation images. My initial 1,200-step GPT scored 2.8035 and 31.43% with the same tokenizer, model size and split. The longer experiment reduced validation loss by 20.7%. The optimizer schedule and effective batch size also changed, so the comparison measures the combined training setup.
+The larger tokenizer improved reconstruction PSNR from **22.85 to 25.70 dB** on the same 414 validation photos. The released GPT scored **3.5442 validation loss** and **25.44% next-token accuracy** at step 6,000 with the new tokenizer. Token losses depend on the vocabulary produced by each tokenizer. I compared the actual completions on the same inputs to judge their visual quality.
 
 The training dataset is [Landscape Pictures on Kaggle](https://www.kaggle.com/datasets/arnaud58/landscape-pictures), listed as CC0. The demo uses photos from Wikimedia Commons with public-domain credits: [Yosemite Valley by Jon Sullivan](https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg), [Crater Lake by Tupper Ansel Blake, USFWS](https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg), and [Great Sand Dunes by M. Reed, NPS](https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg). The model is inspired by [Andrej Karpathy’s GPT lecture](https://github.com/karpathy/ng-video-lecture), [Image GPT](https://proceedings.mlr.press/v119/chen20s.html), and [Finite Scalar Quantization](https://arxiv.org/abs/2309.15505).
 
@@ -45,8 +45,8 @@ Put the original Kaggle photos in `data/landscape-pictures`. Run the following i
 
 ```powershell
 python -u -m training.data prepare --source data/landscape-pictures --size 192 --seed 42 --output data/landscape-pictures-dataset-192
-python -u -m training.train tokenizer --preset mini --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 600 --batch-size 1 --accumulation 16 --eval-every 50
-python -u -m training.train gpt --preset mini --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 4800 --batch-size 2 --accumulation 4 --eval-every 200
+python -u -m training.train tokenizer --preset full --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 3000 --batch-size 8 --accumulation 1 --eval-every 250
+python -u -m training.train gpt --preset full --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 6000 --schedule-steps 6000 --batch-size 1 --accumulation 4 --eval-every 250
 ```
 
 Save the three credited demo photos as `yosemite.jpg`, `crater.jpg`, and `dunes.jpg` in one folder. Run `python -m scripts.export_demo --photos path/to/photos --model runs/landscape-192/gpt/best.pt` to recreate the gallery. Exact training results can vary with hardware and PyTorch versions.
@@ -103,6 +103,7 @@ New runs generate the right half. To train a bottom-half model, pass `--directio
 
 - **Microbatch** is the number of images processed in one pass. **Accumulation** is the number of passes combined before a weight update. A microbatch of 2 and accumulation of 8 means 16 images per optimizer step. Use a smaller microbatch if GPU memory is tight.
 - **Resolution** sets the number of image tokens. Larger images take more memory and time. Prepare a new split and start a new run when changing resolution. Try `--steps 20 --eval-every 10` to check memory and speed before a longer run.
+- **Learning-rate schedule** controls how quickly the optimizer reduces the size of its updates. On a new run, `--schedule-steps` sets the number of steps over which this happens. Resume restores the schedule from the saved checkpoint.
 - **Checkpoints** live in `runs/<run>/<stage>/`. `last.pt` is the latest saved state and `best.pt` is selected by validation loss. The GPT checkpoint contains its tokenizer. Resume with `--resume --steps N`, where N is the total target. Use a new run folder for a new tokenizer and GPT pair.
 - **Metrics and settings** are stored beside the checkpoints in `metrics.jsonl` and `settings.json`. Check reconstruction quality and code usage for the tokenizer, then compare GPT checkpoints on the same tokenizer and validation split.
 
