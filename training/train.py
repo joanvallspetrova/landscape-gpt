@@ -15,6 +15,7 @@ from .model import (
     checkpoint_direction, checkpoint_size, completion_order, preset_for,
 )
 from .runtime import autocast_for, device_for, file_hash, load_checkpoint, save_atomic, to_images
+from .transfer import expand_full_model
 
 
 @torch.inference_mode()
@@ -23,7 +24,8 @@ def tokenize_data(arrays, run, preset, run_identity, device, snapshot):
     identity = snapshot["identity"]
     direction = run_identity["direction"]
     data_id = run_identity["data"]
-    if (identity["preset"] != run_identity["preset"] or identity["data"] != data_id
+    if (identity["stage"] != "tokenizer"
+            or PRESETS[identity["preset"]].image_width != preset.image_width or identity["data"] != data_id
             or checkpoint_size(identity) != preset.size or checkpoint_direction(identity) != direction):
         raise ValueError("The tokenizer was trained for a different model preset, image size, data split, or direction.")
     cache = run / "tokens.pt"
@@ -152,6 +154,16 @@ def train(args):
         identity["tokenizer"] = tokenizer_id
         model = LandscapeGPT(preset).to(device)
         maximum_lr = 3e-4
+        if args.warm_start:
+            source = load_checkpoint(args.warm_start)
+            original = source["identity"]
+            if (original["stage"] != "gpt" or original["preset"] != "full"
+                    or original["data"] != data_id or original["tokenizer"] != tokenizer_id
+                    or checkpoint_size(original) != preset.size or checkpoint_direction(original) != direction):
+                raise ValueError("Warm start requires a Full GPT trained with this dataset, tokenizer and direction.")
+            expand_full_model(model, source["model"])
+            print(f"Initialized from the Full GPT at step {source['step']:,}.")
+            maximum_lr = 1e-4
 
     start = 0
     target = args.steps or defaults["steps"]
@@ -165,6 +177,7 @@ def train(args):
     optimizer = torch.optim.AdamW(
         [{"params": decay, "weight_decay": 0.05}, {"params": no_decay, "weight_decay": 0.0}],
         lr=maximum_lr, betas=(0.9, 0.95),
+        fused=True if args.preset == "large" and device.type == "cuda" else None,
     )
     sample_rng = torch.Generator().manual_seed(args.seed + 1)
     if saved is not None:
@@ -178,6 +191,7 @@ def train(args):
         if device.type == "cuda" and saved["cuda_rng"] is not None:
             torch.cuda.set_rng_state(saved["cuda_rng"], device)
         start, best_loss, horizon = saved["step"], saved["best_loss"], saved["horizon"]
+        maximum_lr = saved.get("maximum_lr", maximum_lr)
         # If interrupted between writes, restore the latest best at resume.
         if saved["metrics"]["val_loss"] == best_loss:
             best_step = load_checkpoint(best_path)["step"] if best_path.exists() else None
@@ -192,7 +206,7 @@ def train(args):
         "dataset": args.data.name, "size": preset.size, "source": manifest.get("sourceFolder"),
         "steps": target, "device": device.type, "batchSize": batch_size,
         "accumulation": accumulation, "evalEvery": interval,
-        "direction": direction, "scheduleSteps": horizon,
+        "direction": direction, "scheduleSteps": horizon, "maxLearningRate": maximum_lr,
     }
     settings_file = output / "settings.json"
     settings_temp = settings_file.with_suffix(".tmp")
@@ -243,6 +257,7 @@ def train(args):
             snapshot = {
                 "identity": identity, "step": step, "best_loss": best_loss, "metrics": metrics,
                 "model": model.state_dict(), "optimizer": optimizer.state_dict(), "horizon": horizon,
+                "maximum_lr": maximum_lr,
                 "sample_rng": sample_rng.get_state(), "cpu_rng": torch.get_rng_state(),
                 "cuda_rng": torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
             }
@@ -272,6 +287,7 @@ def main():
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--steps", type=int, help="Total optimizer steps, including previous steps when resuming")
     parser.add_argument("--schedule-steps", type=int, help="Learning-rate schedule length for a new run")
+    parser.add_argument("--warm-start", type=Path, help="Initialize a new Large GPT from a Full GPT checkpoint")
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--accumulation", type=int)
     parser.add_argument("--eval-every", type=int)
@@ -287,6 +303,8 @@ def main():
             parser.error(f"--{key.replace('_', '-')} must be positive")
     if args.resume and args.schedule_steps is not None:
         parser.error("--schedule-steps applies to a new run. Resume uses the saved schedule.")
+    if args.warm_start and (args.resume or args.stage != "gpt" or args.preset != "large"):
+        parser.error("--warm-start applies to a new Large GPT run.")
     train(args)
 
 

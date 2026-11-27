@@ -3,37 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="See how a small GPT trained by Joan Valls i Petrova completes landscape photos.">
+  <meta name="description" content="Explore a 100M-parameter landscape completion model and the dashboard used to train and run it.">
   <title>Landscape GPT · Joan Valls i Petrova</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="examples.js?v=full" defer></script>
+  <link rel="stylesheet" href="style.css?v=large">
+  <script src="examples.js?v=large" defer></script>
 </head>
 <body>
   <main>
     <header>
       <nav class="demo-nav" aria-label="Project links">
         <a href="https://joanvallspetrova.com/#work">Joan Valls i Petrova</a>
+        <a href="#dashboard">Application</a>
         <a href="https://github.com/joanvallspetrova/landscape-gpt">View source</a>
         <a href="https://github.com/joanvallspetrova/landscape-gpt/releases/latest">Download model</a>
       </nav>
       <h1>Landscape GPT</h1>
-      <p class="lead">Can a small GPT finish a landscape from half a photo?</p>
+      <p class="lead">I trained a 100-million-parameter GPT to look at the left half of a landscape and imagine the right half.</p>
     </header>
 
     <section aria-labelledby="gallery-title">
       <div class="section-heading">
         <div>
           <h2 id="gallery-title">The missing half</h2>
-          <p>Pick a photo to see three saved completions from the trained model.</p>
+          <p>Pick one of five photos to see three saved completions from the trained model.</p>
         </div>
         <div class="controls" id="example-controls" hidden>
           <div class="field">
             <label for="example">Photo</label>
             <select id="example">
+              <option value="sunset">Lake at sunset</option>
               <option value="dunes">Great Sand Dunes</option>
               <option value="yosemite">Yosemite Valley</option>
               <option value="crater">Crater Lake</option>
+              <option value="beach">Tropical beach</option>
             </select>
           </div>
         </div>
@@ -41,40 +44,66 @@
       <p class="direction-note" id="direction-note" role="status">The model sees the left half and generates the right half.</p>
       <div class="gallery">
         <figure>
-          <img id="input-image" src="examples/dunes-input.webp" alt="Great Sand Dunes with the right half hidden" width="192" height="192">
+          <img id="input-image" src="examples/sunset-input.webp" alt="Lake at sunset with the right half hidden" width="192" height="192">
           <figcaption>Input · visible left half</figcaption>
         </figure>
         <figure>
-          <img id="result-1" src="examples/dunes-1.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 1" width="192" height="192">
+          <img id="result-1" src="examples/sunset-1.webp?v=large" alt="Lake at sunset with a generated right half, variation 1" width="192" height="192">
           <figcaption>Completion 1</figcaption>
         </figure>
         <figure>
-          <img id="result-2" src="examples/dunes-2.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 2" width="192" height="192">
+          <img id="result-2" src="examples/sunset-2.webp?v=large" alt="Lake at sunset with a generated right half, variation 2" width="192" height="192">
           <figcaption>Completion 2</figcaption>
         </figure>
         <figure>
-          <img id="result-3" src="examples/dunes-3.webp?v=full" alt="Great Sand Dunes with a generated right half, variation 3" width="192" height="192">
+          <img id="result-3" src="examples/sunset-3.webp?v=large" alt="Lake at sunset with a generated right half, variation 3" width="192" height="192">
           <figcaption>Completion 3</figcaption>
         </figure>
       </div>
       <details class="original">
         <summary>Reveal the original photo</summary>
-        <img id="original-image" src="examples/dunes-original.webp" alt="Original photo of Great Sand Dunes, cropped to a square" width="192" height="192">
+        <img id="original-image" src="examples/sunset-original.webp" alt="Original photo of the lake at sunset, cropped to a square" width="192" height="192">
       </details>
+    </section>
+
+    <section class="project" id="dashboard" aria-labelledby="dashboard-title">
+      <h2 id="dashboard-title">The local application</h2>
+      <p>The Python dashboard lets me prepare data, train a model and try it on my own photos. These are screenshots from the app. The examples above are ready to explore in this browser.</p>
+      <div class="dashboard-screens">
+        <figure>
+          <a href="dashboard/train.jpg"><img src="dashboard/train.jpg" alt="Landscape GPT Train tab showing the dataset, Large preset, training settings and validation chart" width="1440" height="1160" loading="lazy"></a>
+          <figcaption>Train</figcaption>
+          <p>Prepare a dataset, set the training options, and follow validation loss. The console can save a run and resume from its last checkpoint.</p>
+        </figure>
+        <figure>
+          <a href="dashboard/complete.jpg"><img src="dashboard/complete.jpg" alt="Landscape GPT Complete tab showing a masked landscape and three generated completions" width="1440" height="1160" loading="lazy"></a>
+          <figcaption>Complete</figcaption>
+          <p>Load a photo and model, adjust the sampling settings, and export the completions as an HTML report.</p>
+        </figure>
+      </div>
     </section>
 
     <section class="project" aria-labelledby="method-title">
       <h2 id="method-title">How I built it</h2>
-      <p>I started with the next-token idea from Andrej Karpathy’s GPT lecture. I trained a PyTorch image tokenizer to turn photo patches into discrete codes, then trained a small GPT to predict the codes for the missing half. I encoded each half separately so the visible codes couldn’t contain pixels from the hidden half.</p>
+      <p>I started from Andrej Karpathy’s next-token GPT lecture and applied the idea to images.</p>
+      <ol class="pipeline">
+        <li><strong>Turn pixels into tokens.</strong> A convolutional encoder compresses each image half by four in both directions. Finite scalar quantization assigns each grid position one of 1,225 codes. Encoding the halves separately keeps hidden pixels out of the input.</li>
+        <li><strong>Predict the missing tokens.</strong> Learned row and column embeddings tell the GPT where each code belongs. Its causal attention can see the visible half and any tokens it has already generated. I expanded a trained 18M GPT into the 100M version and used the same tokenizer so I could compare their validation loss directly.</li>
+        <li><strong>Turn tokens back into pixels.</strong> The GPT generates 1,152 codes for the right half and reuses its attention cache between predictions. The convolutional decoder turns those codes into RGB, then the app joins the result to the original left half.</li>
+      </ol>
       <dl>
         <div><dt>Training photos</dt><dd>3,729</dd></div>
         <div><dt>Validation photos</dt><dd>414</dd></div>
         <div><dt>Image size</dt><dd>192 × 192</dd></div>
-        <div><dt>GPT parameters</dt><dd>18.2 million</dd></div>
+        <div><dt>GPT parameters</dt><dd>100,128,000</dd></div>
+        <div><dt>Transformer blocks</dt><dd>14</dd></div>
+        <div><dt>Attention heads</dt><dd>12</dd></div>
+        <div><dt>Embedding width</dt><dd>768</dd></div>
+        <div><dt>Tokens per image</dt><dd>2,304</dd></div>
       </dl>
-      <h3>What I checked</h3>
-      <p>I trained the image tokenizer for 3,000 steps and the GPT for 6,000. The tokenizer reached <strong>25.70 dB PSNR</strong> when reconstructing photos from the validation split. Every demo output keeps the visible half pixel for pixel. Fine details can still blur, and the join can be visible.</p>
-      <p class="sources">Training data from <a href="https://www.kaggle.com/datasets/arnaud58/landscape-pictures">Landscape Pictures</a>. Demo photos and credits on <a href="https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg">Yosemite Valley</a>, <a href="https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg">Crater Lake</a> and <a href="https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg">Great Sand Dunes</a>.</p>
+      <h3>Training results</h3>
+      <p>After 1,800 fine-tuning steps, I averaged the weights from four late checkpoints. Validation loss went from <strong>3.5442 to 3.5352</strong> with the same tokenizer and photos. The visible half stays pixel for pixel in all 15 completions. Fine details can still blur, and the join can be visible.</p>
+      <p class="sources">Training data from <a href="https://www.kaggle.com/datasets/arnaud58/landscape-pictures">Landscape Pictures</a>. Photo credits for <a href="https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg">Yosemite Valley</a>, <a href="https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg">Crater Lake</a>, <a href="https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg">Great Sand Dunes</a>, <a href="https://wordpress.org/photos/photo/9476953741/">Lake at sunset</a> and <a href="https://wordpress.org/photos/photo/866b062861/">Tropical beach</a>.</p>
     </section>
   </main>
 </body>

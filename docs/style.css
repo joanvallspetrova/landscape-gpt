@@ -45,6 +45,13 @@ figcaption { margin-top: 8px; font-size: .9rem; font-weight: 600; }
 summary { cursor: pointer; width: fit-content; min-height: 36px; line-height: 36px; }
 .original img { max-width: 192px; margin-top: 6px; }
 .project p { max-width: 74ch; }
+.dashboard-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.dashboard-screens a { display: block; }
+.dashboard-screens img { aspect-ratio: auto; border: 1px solid var(--line); }
+.dashboard-screens figcaption { font-size: 1rem; }
+.dashboard-screens p { margin: 4px 0 0; color: var(--muted); }
+.pipeline { max-width: 77ch; padding-left: 1.4rem; }
+.pipeline li { padding-left: 4px; line-height: 1.55; margin-bottom: 10px; }
 dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px 0; border-block: 1px solid var(--line); }
 dt { font-size: .85rem; color: var(--muted); }
 dd { margin: 4px 0 0; font-size: 1.2rem; font-weight: 600; }
@@ -52,4 +59,5 @@ a { color: #185c51; text-underline-offset: .15em; }
 :focus-visible { outline: 2px solid #185c51; outline-offset: 3px; }
 @media (max-width: 620px) {
   .gallery, dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-screens { grid-template-columns: minmax(0, 1fr); }
 }

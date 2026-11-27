@@ -1,8 +1,18 @@
 # Landscape GPT
 
-I trained a small GPT to finish a landscape from half a photo. The model sees the left half and generates the right half.
+I trained a 100M-parameter GPT to look at the left half of a landscape and generate the right half.
 
-[Open the browser demo](https://joanvallspetrova.github.io/landscape-gpt/) to see three completions per photo. The page shows saved outputs, so it works without Python, a GPU, or an account. The local dashboard can generate new completions from your photos and train new models.
+[Open the browser demo](https://joanvallspetrova.github.io/landscape-gpt/) to explore five photos and three completions per photo. The public page loads saved outputs. The local dashboard trains models and generates new completions from your photos.
+
+## Trainer and executor
+
+The **Train** tab prepares image folders, sets training options, plots validation loss and saves checkpoints.
+
+[![Train tab showing a Large GPT run and its validation loss](docs/dashboard/train.jpg)](docs/dashboard/train.jpg)
+
+The **Complete** tab runs a saved model on a photo, displays alternative completions and can download an HTML report.
+
+[![Complete tab showing the photo, mask and three generated completions](docs/dashboard/complete.jpg)](docs/dashboard/complete.jpg)
 
 ## Run the released model
 
@@ -14,12 +24,14 @@ python -u -m landscape_gpt.inference --image path/to/photo.jpg --checkpoint runs
 
 The checkpoint contains the GPT and its tokenizer. To train or resume training, use the commands and training snapshots described below.
 
-## What I built
+## Architecture
 
 1. **Prepare the photos.** Crop each image to a square, remove exact duplicates after resizing, and split the photos into training and validation sets with a fixed seed.
-2. **Train the image tokenizer.** A convolutional network compresses each half into a grid of discrete codes and learns to reconstruct it. Four quantized values combine to give one of 1,225 possible codes at each grid position.
-3. **Train GPT.** Encode the visible half and the hidden half independently so the input cannot reveal hidden pixels. GPT learns to predict the hidden codes one at a time. For left-to-right runs, I transpose the spatial axes to put the left half first in the sequence.
-4. **Complete an image.** GPT samples the missing codes, the tokenizer decodes them to RGB, and the original visible pixels are copied into the output.
+2. **Train the image tokenizer.** A convolutional encoder and decoder learn to reconstruct each half. Two stride-2 convolutions shrink it by four in both directions. Finite scalar quantization combines four values with 7, 7, 5 and 5 levels into one of 1,225 codes. A 192 × 192 image becomes a 48 × 48 token grid.
+3. **Train GPT.** I encode the two halves independently. For left-to-right runs, I transpose the spatial axes to put the left half first in the sequence. A causal transformer with learned row and column embeddings, RMSNorm and gated feed-forward layers predicts only the hidden half in the training loss. The input and output share the token embedding weights.
+4. **Complete an image.** The GPT caches its attention keys and values as it samples 1,152 missing codes. The decoder translates those codes to RGB. The visible pixels are copied into the output.
+
+I initialized the Large GPT from my trained Full GPT by doubling the width and adding four blocks. The new blocks start as identities and the widened weights preserve the original predictions at initialization. I then fine-tuned the expanded model with AdamW and a fresh optimizer state. [The weight transfer](training/transfer.py) and [the GPT architecture](training/model.py) are separate from the [inference pipeline](landscape_gpt/inference.py).
 
 ## Portfolio experiment
 
@@ -27,17 +39,20 @@ The checkpoint contains the GPT and its tokenizer. To train or resume training, 
 | --- | --- |
 | Dataset | Landscape Pictures, 3,729 training photos and 414 validation photos |
 | Resolution | 192 × 192 pixels |
-| Model | Full GPT, 18,210,432 parameters |
-| Training | 3,000 tokenizer steps and 6,000 GPT steps |
+| Model | Large GPT, 100,128,000 parameters |
+| Transformer | 14 blocks, 12 attention heads, width 768, feed-forward width 2,048 |
+| Context | 2,304 token positions, with 1,152 tokens generated |
+| Training | 3,000 tokenizer steps, 6,000 Full GPT steps, and 1,800 Large GPT fine-tuning steps |
 | Hardware | NVIDIA GeForce RTX 3060 Laptop GPU |
-| Effective GPT batch | 4 images per step, processed one at a time |
+| Effective Large batch | 2 images per step, processed one at a time |
+| Large learning rate | Warmup to 0.0001, then cosine decay |
 | Demo sampling | Three variations per photo, seed 42, temperature 0.85, top-k 64 |
 
-I verified that the visible half matches the input pixel for pixel in all nine demo outputs. The model can extend broad shapes and colours, but it can miss fine detail and leave a visible seam. The original photo gives a reference for each example.
+I verified that the visible half matches the input pixel for pixel in all 15 demo outputs. The model can extend broad shapes and colours, but it can miss fine detail and leave a visible seam. The original photo gives a reference for each example.
 
-The larger tokenizer improved reconstruction PSNR from **22.85 to 25.70 dB** on the same 414 validation photos. The released GPT scored **3.5442 validation loss** and **25.44% next-token accuracy** at step 6,000 with the new tokenizer. Token losses depend on the vocabulary produced by each tokenizer. I compared the actual completions on the same inputs to judge their visual quality.
+The Full GPT scored **3.5442 validation loss**. The released Large GPT scored **3.5352** with **25.49% next-token accuracy**. Both used the same tokenizer and 414 validation photos. The release averages the Large weights saved at steps 1,350, 1,500, 1,650 and 1,800. The last checkpoint alone scored 3.5356. These numbers measure token prediction. For image quality, I also compared the completions on the same photos.
 
-The training dataset is [Landscape Pictures on Kaggle](https://www.kaggle.com/datasets/arnaud58/landscape-pictures), listed as CC0. The demo uses photos from Wikimedia Commons with public-domain credits: [Yosemite Valley by Jon Sullivan](https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg), [Crater Lake by Tupper Ansel Blake, USFWS](https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg), and [Great Sand Dunes by M. Reed, NPS](https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg). The model is inspired by [Andrej Karpathy’s GPT lecture](https://github.com/karpathy/ng-video-lecture), [Image GPT](https://proceedings.mlr.press/v119/chen20s.html), and [Finite Scalar Quantization](https://arxiv.org/abs/2309.15505).
+The training dataset is [Landscape Pictures on Kaggle](https://www.kaggle.com/datasets/arnaud58/landscape-pictures), listed as CC0. Demo photo credits are [Yosemite Valley by Jon Sullivan](https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg), [Crater Lake by Tupper Ansel Blake, USFWS](https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg), [Great Sand Dunes by M. Reed, NPS](https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg), [Lake at sunset by Sagar Tamang](https://wordpress.org/photos/photo/9476953741/) and [Tropical beach by fabi46](https://wordpress.org/photos/photo/866b062861/). Model references include [Andrej Karpathy’s GPT lecture](https://github.com/karpathy/ng-video-lecture), [Image GPT](https://proceedings.mlr.press/v119/chen20s.html), and [Finite Scalar Quantization](https://arxiv.org/abs/2309.15505).
 
 ### Reproduce the released run
 
@@ -47,9 +62,12 @@ Put the original Kaggle photos in `data/landscape-pictures`. Run the following i
 python -u -m training.data prepare --source data/landscape-pictures --size 192 --seed 42 --output data/landscape-pictures-dataset-192
 python -u -m training.train tokenizer --preset full --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 3000 --batch-size 8 --accumulation 1 --eval-every 250
 python -u -m training.train gpt --preset full --data data/landscape-pictures-dataset-192 --run runs/landscape-192 --device cuda --steps 6000 --schedule-steps 6000 --batch-size 1 --accumulation 4 --eval-every 250
+New-Item -ItemType Directory -Path runs/landscape-192-large
+Copy-Item -Recurse runs/landscape-192/tokenizer runs/landscape-192-large/tokenizer
+python -u -m training.train gpt --preset large --data data/landscape-pictures-dataset-192 --run runs/landscape-192-large --device cuda --warm-start runs/landscape-192/gpt/best.pt --steps 1800 --schedule-steps 1800 --batch-size 1 --accumulation 2 --eval-every 150
 ```
 
-Save the three credited demo photos as `yosemite.jpg`, `crater.jpg`, and `dunes.jpg` in one folder. Run `python -m scripts.export_demo --photos path/to/photos --model runs/landscape-192/gpt/best.pt` to recreate the gallery. Exact training results can vary with hardware and PyTorch versions.
+To repeat the weight averaging, keep the `model` state from each of the four late checkpoints, then take the elementwise mean of the corresponding tensors. For the published gallery, use the downloaded checkpoint. Save the five credited photos as `yosemite.jpg`, `crater.jpg`, `dunes.jpg`, `sunset.jpg`, and `beach.jpg`, then run `python -m scripts.export_demo --photos path/to/photos --model runs/release/gpt/landscape-gpt-192.pt`. Exact training results can vary with hardware and PyTorch versions.
 
 ## Run the dashboard locally
 
@@ -68,12 +86,13 @@ Open [the local dashboard](http://127.0.0.1:8765). Tested on Windows with Python
 
 ## Train from the command line
 
-Use Mini for a quick experiment and Full for more model capacity. These are starting settings:
+Use Mini for a quick experiment, Full for more capacity or Large for the 100M architecture. These are the defaults for new runs:
 
 | Preset | Example image size | GPT width / layers / heads | Tokenizer steps | GPT steps |
 | --- | --- | --- | ---: | ---: |
 | Mini | 32 × 32 | 128 / 4 / 4 | 600 | 1,200 |
 | Full | 96 × 96 | 384 / 10 / 6 | 8,000 | 16,000 |
+| Large | 192 × 192 | 768 / 14 / 12 | 8,000 | 6,000 |
 
 **Mini with generated sample images**
 

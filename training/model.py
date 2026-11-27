@@ -34,6 +34,11 @@ PRESETS = {
         tokenizer_steps=8000, gpt_steps=16000,
         tokenizer_batch=12, gpt_batch=4, gpt_accumulation=4,
     ),
+    "large": Preset(
+        size=192, image_width=64, width=768, heads=12, layers=14,
+        tokenizer_steps=8000, gpt_steps=6000,
+        tokenizer_batch=8, gpt_batch=1, gpt_accumulation=2,
+    ),
 }
 IMAGE_SIZES = (32, 64, 96, 128, 160, 192)
 COMPLETION_DIRECTIONS = ("right", "bottom")

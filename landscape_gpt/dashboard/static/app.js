@@ -531,13 +531,16 @@ function renderActivity() {
   const railText = training ? (job.status === "stopping" ? "Saving checkpoint…" : "Training in progress") : "";
   railStatus.hidden = !training;
   if (railStatus.textContent !== railText) railStatus.textContent = railText;
+  const savedStep = job.status === "idle" ? state.history.metrics.at(-1)?.step : undefined;
+  const displayState = savedStep ? "saved" : job.status;
   const status = byId("job-status");
-  if (status.dataset.state !== job.status) {
-    status.dataset.state = job.status;
-    status.textContent = statusNames[job.status];
+  if (status.dataset.state !== displayState) {
+    status.dataset.state = displayState;
+    status.textContent = savedStep ? "Saved run" : statusNames[job.status];
     if (job.status === "failed") byId("logs-panel").open = true;
   }
-  byId("job-caption").textContent = job.status === "idle" ? "Training progress will appear here." :
+  byId("job-caption").textContent = savedStep ? `Checkpoint at step ${formatNumber.format(savedStep)}` :
+    job.status === "idle" ? "Training progress will appear here." :
     job.stage === "prepare" ? job.label : `${job.label} · ${job.run}`;
   byId("progress-box").hidden = !job.target;
   if (job.target) {
