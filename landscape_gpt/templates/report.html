@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Landscape GPT</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10191b; color: #eef4ea; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1280px; margin: auto; padding: clamp(24px, 6vw, 84px); }
+    header { border-bottom: 1px solid #42514c; padding-bottom: 28px; }
+    h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(44px, 8vw, 90px); letter-spacing: -.055em; line-height: 1; margin: 0; }
+    header p { color: #ccd9cd; margin: 14px 0 0; }
+    .settings { font-size: .85rem; color: #bed6ab; }
+    section { padding: 28px 0; border-bottom: 1px solid #42514c; }
+    .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: 16px; }
+    h2 { font-size: 1.12rem; margin: 0; }
+    .section-head p { font-size: .85rem; color: #ccd9cd; margin: 0; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px; }
+    figure { margin: 0; min-width: 0; }
+    img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #1f282b; border-radius: 4px; }
+    figcaption { margin-top: 7px; color: #ccd9cd; font-size: .85rem; }
+    details { margin-top: 20px; }
+    summary { color: #bed6ab; cursor: pointer; }
+    details figure { margin-top: 12px; max-width: 240px; }
+    :focus-visible { outline: 2px solid #bed6ab; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Landscape GPT</h1>
+      <p>Compare the visible half with three possible completions.</p>
+      <p class="settings">{{SAMPLING}}</p>
+    </header>
+    {{RUNS}}
+  </main>
+</body>
+</html>

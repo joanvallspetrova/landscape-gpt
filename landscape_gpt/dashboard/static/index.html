@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Landscape GPT</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="rail">
+    <div class="rail-inner">
+      <a class="brand" href="#complete"><img src="/icon.svg" alt="" width="34" height="34"><span>Landscape GPT</span></a>
+      <nav aria-label="Workspace">
+        <a href="#complete" data-view="complete" aria-current="page">Complete</a>
+        <a href="#train" data-view="train">Train</a>
+      </nav>
+      <div class="rail-footer">
+        <a class="rail-status" id="rail-training-status" href="#training-activity" hidden></a>
+        <dl class="hardware" aria-label="Detected hardware">
+          <div><dt>CPU</dt><dd id="cpu-name">Checking…</dd></div>
+          <div><dt>GPU</dt><dd id="gpu-name">Checking…</dd></div>
+        </dl>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="connection" id="connection" role="status" hidden></div>
+    <section id="complete" aria-labelledby="complete-title">
+      <div class="intro">
+        <h1 id="complete-title">Image completion</h1>
+        <p>Choose a landscape photo. The model keeps one half and generates three ways to fill the other.</p>
+      </div>
+      <div class="workspace workspace-editor">
+        <form class="card controls" id="complete-form">
+          <h2>Image and model</h2>
+          <div class="input-summary">
+            <label class="upload" for="image-file">Choose a photo</label>
+            <button type="button" class="link-button" id="use-sample" hidden>Use sample</button>
+            <input id="image-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/bmp">
+          </div>
+          <p class="hint file-name" id="image-name">JPG, PNG, WebP or BMP · up to 8 MB</p>
+          <label for="checkpoint">Model version</label>
+          <select id="checkpoint" required><option value="">Loading model versions…</option></select>
+          <label for="comparison">Compare with <span class="optional">optional</span></label>
+          <select id="comparison"><option value="">No comparison</option></select>
+          <p class="hint" id="model-hint" hidden></p>
+          <details>
+            <summary>Sampling settings</summary>
+            <div class="field-grid">
+              <label>Temperature<input id="temperature" type="number" min="0.05" max="3" step="0.05" value="0.85" required></label>
+              <label>Top-k<input id="top-k" type="number" min="1" max="1225" value="64" required></label>
+              <label>Seed<input id="seed" type="number" min="0" max="4294967295" value="42" required></label>
+            </div>
+          </details>
+          <div class="form-actions">
+            <button class="primary" type="submit" id="generate" disabled>Generate completions <span aria-hidden="true">→</span></button>
+            <p class="message" id="complete-message" role="status" hidden></p>
+          </div>
+        </form>
+
+        <div class="complete-output" id="complete-output" aria-busy="false">
+          <div class="card preview-card" id="preview-card">
+            <div class="preview-heading">
+              <h2>Input preview</h2>
+              <p class="hint" id="preview-hint" hidden></p>
+            </div>
+            <div class="preview" id="preview">
+              <img id="image-preview" alt="" hidden>
+              <div class="preview-placeholder" id="preview-placeholder">Choose a photo to preview what the model sees.</div>
+              <span class="mask-label" id="mask-label" hidden></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <section class="results-section" id="results-section" aria-labelledby="results-title" hidden>
+        <div class="results-header">
+          <div>
+            <h2 id="results-title" tabindex="-1">Completions</h2>
+            <p class="hint" id="result-settings"></p>
+          </div>
+          <button type="button" class="secondary" id="download-report">Download HTML report</button>
+        </div>
+        <p class="results-notice" id="result-freshness" hidden>Inputs changed. Generate again to update these results.</p>
+        <div id="results"></div>
+      </section>
+    </section>
+
+    <section id="train" aria-labelledby="train-title" hidden>
+      <div class="intro">
+        <h1 id="train-title">Training console</h1>
+        <p>Prepare your images, train an image tokenizer, then teach GPT to complete them.</p>
+      </div>
+      <div class="workspace workspace-training">
+        <div class="training-setup">
+          <form class="card controls" id="prepare-form">
+            <h2>Prepare a dataset</h2>
+            <label for="source-folder">Image source</label>
+            <select id="source-folder" required><option value="">Choose a folder under data/</option></select>
+            <label for="resolution">Image resolution</label>
+            <select id="resolution" required><option value="">Loading resolutions…</option></select>
+            <label for="dataset-name">Dataset name</label>
+            <input id="dataset-name" type="text" required maxlength="48" pattern="[a-z0-9][a-z0-9\-]*" autocomplete="off">
+            <p class="hint" id="prepare-hint">Photos are cropped to squares at this resolution.</p>
+            <div class="form-actions">
+              <button type="submit" class="secondary" id="prepare-button">Prepare images</button>
+              <p class="message" id="prepare-message" role="status" hidden></p>
+            </div>
+          </form>
+
+          <form class="card controls" id="train-form">
+            <h2>Run configuration</h2>
+            <div class="field-grid run-fields">
+              <label>Prepared dataset<select id="dataset" required><option value="">Prepare a dataset first</option></select></label>
+              <label>Run folder<select id="run"><option value="">Create new run</option></select></label>
+              <label>Model preset<select id="preset"><option value="mini">Mini</option><option value="full">Full</option></select></label>
+              <label>Training stage<select id="stage"><option value="tokenizer">Image tokenizer</option><option value="gpt">GPT</option></select></label>
+            </div>
+            <p class="hint" id="stage-hint">Train the tokenizer first. GPT uses its image codes.</p>
+            <p class="hint" id="training-direction"></p>
+            <details id="training-settings">
+              <summary>Training settings</summary>
+              <div class="field-grid">
+                <label>Total steps<input type="number" id="steps" min="1" max="1000000"></label>
+                <label>Device<select id="device"><option value="auto">Auto</option><option value="cuda">GPU</option><option value="cpu">CPU</option></select></label>
+                <label>Microbatch<input type="number" id="batch-size" min="1" max="128" placeholder="Preset"></label>
+                <label>Accumulation<input type="number" id="accumulation" min="1" max="128" placeholder="Preset"></label>
+                <label>Validate every<input type="number" id="eval-every" min="1" max="100000" placeholder="Preset"></label>
+              </div>
+            </details>
+            <div class="form-actions">
+              <button class="primary" type="submit" id="start" disabled>Start training <span aria-hidden="true">→</span></button>
+              <p class="message" id="train-message" role="status" hidden></p>
+            </div>
+          </form>
+        </div>
+
+        <div class="activity">
+          <section class="card activity-card" id="training-activity" aria-labelledby="activity-title" tabindex="-1">
+            <div class="activity-heading">
+              <div>
+                <h2 id="activity-title">Training activity</h2>
+                <p class="hint" id="job-caption">Training progress will appear here.</p>
+              </div>
+              <div class="activity-actions">
+                <span class="status" id="job-status" role="status">Idle</span>
+                <button type="button" id="stop" class="secondary" hidden>Stop and save</button>
+              </div>
+            </div>
+            <div id="progress-box" hidden>
+              <label for="job-progress" id="step-label">Training progress</label>
+              <progress id="job-progress" value="0" max="1"></progress>
+            </div>
+            <p id="stop-message" class="message" role="status" hidden></p>
+          </section>
+          <div class="activity-grid">
+            <section class="card activity-card" aria-labelledby="metrics-title">
+              <div class="activity-heading">
+                <h2 id="metrics-title">Validation loss</h2>
+                <p class="hint metrics-context" id="metrics-context" hidden></p>
+              </div>
+              <div class="chart" id="chart" aria-live="off"><p>Loss is measured at each validation checkpoint.</p></div>
+              <dl class="metrics" id="metrics" hidden></dl>
+            </section>
+            <details class="card logs" id="logs-panel">
+              <summary>Run log</summary>
+              <pre id="logs">No activity yet.</pre>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

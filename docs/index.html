@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See how a small GPT trained by Joan Valls i Petrova completes landscape photos.">
+  <title>Landscape GPT · Joan Valls i Petrova</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="examples.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <nav class="demo-nav" aria-label="Project links">
+        <a href="https://joanvallspetrova.com/#work">Joan Valls i Petrova</a>
+        <a href="https://github.com/joanvallspetrova/landscape-gpt">View source</a>
+        <a href="https://github.com/joanvallspetrova/landscape-gpt/releases/tag/v1.0.0">Download model</a>
+      </nav>
+      <h1>Landscape GPT</h1>
+      <p class="lead">Can a small GPT finish a landscape from half a photo?</p>
+    </header>
+
+    <section aria-labelledby="gallery-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="gallery-title">The missing half</h2>
+          <p>Pick a photo to see three saved completions from the trained model.</p>
+        </div>
+        <div class="controls" id="example-controls" hidden>
+          <div class="field">
+            <label for="example">Photo</label>
+            <select id="example">
+              <option value="yosemite">Yosemite Valley</option>
+              <option value="crater">Crater Lake</option>
+              <option value="dunes">Great Sand Dunes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="direction-note" id="direction-note" role="status">The model sees the left half and generates the right half.</p>
+      <div class="gallery">
+        <figure>
+          <img id="input-image" src="examples/yosemite-input.webp" alt="Yosemite Valley with the right half hidden" width="192" height="192">
+          <figcaption>Input · visible left half</figcaption>
+        </figure>
+        <figure>
+          <img id="result-1" src="examples/yosemite-1.webp" alt="Yosemite Valley with a generated right half, variation 1" width="192" height="192">
+          <figcaption>Completion 1</figcaption>
+        </figure>
+        <figure>
+          <img id="result-2" src="examples/yosemite-2.webp" alt="Yosemite Valley with a generated right half, variation 2" width="192" height="192">
+          <figcaption>Completion 2</figcaption>
+        </figure>
+        <figure>
+          <img id="result-3" src="examples/yosemite-3.webp" alt="Yosemite Valley with a generated right half, variation 3" width="192" height="192">
+          <figcaption>Completion 3</figcaption>
+        </figure>
+      </div>
+      <details class="original">
+        <summary>Reveal the original photo</summary>
+        <img id="original-image" src="examples/yosemite-original.webp" alt="Original photo of Yosemite Valley, cropped to a square" width="192" height="192">
+      </details>
+    </section>
+
+    <section class="project" aria-labelledby="method-title">
+      <h2 id="method-title">How I built it</h2>
+      <p>I started with the next-token idea from Andrej Karpathy’s GPT lecture. I trained a PyTorch image tokenizer to turn photo patches into discrete codes, then trained a small GPT to predict the codes for the missing half. I encoded each half separately so the visible codes couldn’t contain pixels from the hidden half.</p>
+      <dl>
+        <div><dt>Training photos</dt><dd>3,729</dd></div>
+        <div><dt>Validation photos</dt><dd>414</dd></div>
+        <div><dt>Image size</dt><dd>192 × 192</dd></div>
+        <div><dt>GPT parameters</dt><dd>956,288</dd></div>
+      </dl>
+      <h3>What I checked</h3>
+      <p>I trained the GPT for 4,800 steps. It reached a next-token loss of <strong>2.223</strong> on 414 validation photos, down from 2.804 in my initial experiment with the same tokenizer. Every demo output keeps the visible half pixel for pixel. Fine detail can blur, and the join can be visible.</p>
+      <p class="sources">Training data from <a href="https://www.kaggle.com/datasets/arnaud58/landscape-pictures">Landscape Pictures</a>. Demo photos and credits on <a href="https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg">Yosemite Valley</a>, <a href="https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg">Crater Lake</a> and <a href="https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg">Great Sand Dunes</a>.</p>
+    </section>
+  </main>
+</body>
+</html>
