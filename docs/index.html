@@ -101,7 +101,8 @@
         <div><dt>Tokens per image</dt><dd>2,304</dd></div>
       </dl>
       <h3>Training results</h3>
-      <p>After 1,800 fine-tuning steps, I averaged the weights from four late checkpoints. Validation loss went from <strong>3.5442 to 3.5352</strong> with the same tokenizer and photos. The visible half stays pixel for pixel in all 15 completions. Fine details can still blur, and the join can be visible.</p>
+      <p>When I scaled the GPT from 18M to 100M parameters, I still wanted to train it on my laptop. To fit the run on its RTX 3060, I processed one image at a time and combined the gradients from two images before updating the weights.</p>
+      <p>I kept the tokenizer and the 414 validation photos the same so I could compare the two models. The larger model got slightly better at predicting image tokens, with validation loss dropping from <strong>3.5442 to 3.5352</strong>. In the demo, the app preserves the original left half. On the generated side, fine details can blur and the join can still show.</p>
       <p class="sources">Training data from <a href="https://www.kaggle.com/datasets/arnaud58/landscape-pictures">Landscape Pictures</a>. Photo credits for <a href="https://commons.wikimedia.org/wiki/File:El_capitan_and_merced_river_in_Yosemite_park.jpg">Yosemite Valley</a>, <a href="https://commons.wikimedia.org/wiki/File:Crater_lake_crater_lake_national_park_Oregon.jpg">Crater Lake</a>, <a href="https://commons.wikimedia.org/wiki/File:Great_Sand_Dunes_National_Park_and_Preserve_(32382686824).jpg">Great Sand Dunes</a>, <a href="https://wordpress.org/photos/photo/9476953741/">Lake at sunset</a> and <a href="https://wordpress.org/photos/photo/866b062861/">Tropical beach</a>.</p>
     </section>
   </main>
