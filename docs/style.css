@@ -17,10 +17,31 @@ h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.1; }
 h3 { margin-bottom: 0; }
 p { line-height: 1.55; }
 .direction-note, .sources { color: var(--muted); font-size: .9rem; }
-.demo-nav { display: flex; flex-wrap: wrap; column-gap: 18px; margin-bottom: clamp(13px, 3vw, 27px); }
-.demo-nav a { display: flex; align-items: center; min-height: 44px; font-size: .9rem; }
-.demo-nav a:first-child { margin-right: auto; font-weight: 650; }
+.portfolio-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: clamp(13px, 3vw, 27px);
+  font-size: .9rem;
+  font-weight: 650;
+}
 .lead { font-size: clamp(1rem, 2vw, 1.25rem); margin: 16px 0 0; }
+.project-downloads { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.project-downloads a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px clamp(12px, 4vw, 16px);
+  border: 1px solid #185c51;
+  border-radius: 4px;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.project-downloads a:hover { background: #e5efe9; }
+.project-downloads .model-download { background: #185c51; color: white; }
+.project-downloads .model-download:hover { background: #10473e; }
 section { border-top: 1px solid var(--line); padding: 24px 0; }
 .section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; align-items: end; }
 .section-heading p { margin: 8px 0 0; color: var(--muted); }
