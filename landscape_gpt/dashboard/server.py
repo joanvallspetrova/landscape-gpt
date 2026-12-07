@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 import torch
 
 from training.data import IMAGE_SUFFIXES
-from training.model import IMAGE_SIZES, ImageTokenizer, PRESETS, checkpoint_direction, preset_for
+from training.model import COMPLETION_DIRECTIONS, IMAGE_SIZES, ImageTokenizer, PRESETS, checkpoint_direction, preset_for
 from training.runtime import device_for, load_checkpoint
 from training.train import stage_defaults
 
@@ -83,14 +83,27 @@ def cpu_name():
 class Dashboard:
     def __init__(self, workspace=PROJECT):
         self.root = workspace.resolve()
-        self.jobs = JobRunner(PROJECT)
+        self.jobs = JobRunner(self.root)
         # Serialize starts and inference so we don't compete for GPU memory.
         self.activity = threading.Lock()
         self.inference_active = False
+        self._checkpoint_cache = {}
         self.cpu = cpu_name()
         self.gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
         if self.gpu is None:
             torch.set_num_threads(min(8, torch.get_num_threads()))
+
+    def load_cached_checkpoint(self, path):
+        resolved = self.managed(path).resolve()
+        stat = resolved.stat()
+        key = (resolved, stat.st_mtime_ns, stat.st_size)
+        checkpoint = self._checkpoint_cache.get(key)
+        if checkpoint is None:
+            checkpoint = load_checkpoint(resolved)
+            if len(self._checkpoint_cache) >= 4:
+                self._checkpoint_cache.clear()
+            self._checkpoint_cache[key] = checkpoint
+        return checkpoint
 
     def managed(self, path):
         if not path.resolve().is_relative_to(self.root):
@@ -289,19 +302,29 @@ class Dashboard:
             raise ValueError("This PyTorch installation cannot see a CUDA GPU.")
         if device == "auto":
             device = "cuda" if self.gpu else "cpu"
+        if resume:
+            direction = self.run_direction(output / "settings.json")
+            if data.get("direction") not in (None, direction):
+                raise ValueError("This run already uses a different completion direction.")
+        elif stage == "gpt":
+            direction = self.run_direction(run / "tokenizer" / "settings.json")
+            if data.get("direction") not in (None, direction):
+                raise ValueError("This run already uses a different completion direction.")
+        else:
+            direction = data.get("direction", "right")
+            if direction not in COMPLETION_DIRECTIONS:
+                raise ValueError("Choose Right or Bottom for the completion direction.")
         settings = {
             "run": name, "stage": stage, "preset": preset, "dataset": dataset,
             "source": prepared["source"], "size": prepared["size"], "device": device, "steps": target,
-            "direction": (
-                self.run_direction(output / "settings.json") if resume
-                else self.run_direction(run / "tokenizer" / "settings.json") if stage == "gpt"
-                else "right"
-            ),
+            "direction": direction,
         }
         command = [
             "training.train", stage, "--preset", preset, "--data", str(data_path),
             "--run", str(run), "--device", device, "--steps", str(target),
         ]
+        if not resume and stage == "tokenizer":
+            command.extend(("--direction", direction))
         for key, option, ceiling in (
             ("batchSize", "--batch-size", 128), ("accumulation", "--accumulation", 128),
             ("evalEvery", "--eval-every", 100_000),
@@ -344,7 +367,12 @@ class Dashboard:
             image = ImageOps.exif_transpose(original).convert("RGB")
         results = []
         for name in selected:
-            result = complete(image, self.root / name, 3, temperature, top_k, seed, device_for("auto"))
+            checkpoint_path = self.root / name
+            checkpoint = self.load_cached_checkpoint(checkpoint_path)
+            result = complete(
+                image, checkpoint_path, 3, temperature, top_k, seed, device_for("auto"),
+                checkpoint=checkpoint,
+            )
             result["label"] = f"{Path(name).parent.parent.name} · {result['label']}"
             results.append(encode_result(result))
         return {

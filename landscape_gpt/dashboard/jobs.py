@@ -50,7 +50,10 @@ class JobRunner:
                     [sys.executable, "-u", "-m", *command],
                     cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    creationflags=(
+                        getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    ),
                     env={**os.environ, "PYTHONIOENCODING": "utf-8"},
                 )
             except OSError:

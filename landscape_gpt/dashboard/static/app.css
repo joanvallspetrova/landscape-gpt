@@ -10,7 +10,7 @@
   --accent: #a43f20;
   --error: #a12928;
   --mono: "Cascadia Mono", Consolas, monospace;
-  --rail-width: 174px;
+  --rail-width: 196px;
   font-family: "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -40,7 +40,7 @@ a { color: inherit; }
 .hardware { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font: .70rem/1.35 var(--mono); display: grid; gap: 8px; }
 .hardware > div { display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: baseline; }
 .hardware dt { color: var(--accent); font-weight: 700; }
-.hardware dd { margin: 0; overflow-wrap: anywhere; }
+.hardware dd { margin: 0; overflow-wrap: break-word; word-break: normal; }
 
 main { max-width: 1460px; margin: 0 0 0 var(--rail-width); padding: 28px clamp(20px, 3vw, 44px) 48px; }
 .intro { margin-bottom: 19px; }
@@ -59,7 +59,8 @@ h2 { font-size: 1.02rem; font-weight: 650; margin: 0; }
 .controls h2 { margin-bottom: 4px; }
 .controls label { font-size: .83rem; font-weight: 600; }
 .controls label[for] { margin-top: 2px; }
-.controls input:not([type=file]), .controls select { min-width: 0; width: 100%; color: var(--ink); background: var(--surface); border: 1px solid #c9cbd2; border-radius: 2px; height: 41px; padding: 7px 9px; }
+.controls input:not([type=file]), .controls select { min-width: 0; width: 100%; color: var(--ink); background: var(--surface); border: 1px solid #c9cbd2; border-radius: 2px; min-height: 41px; padding: 7px 9px; }
+.controls select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .controls input::placeholder { color: var(--muted); }
 .controls :is(input, select):disabled { opacity: 1; background: var(--screen); cursor: default; }
 .input-summary .upload:has(~ input:disabled) { pointer-events: none; opacity: .48; }
@@ -71,12 +72,14 @@ h2 { font-size: 1.02rem; font-weight: 650; margin: 0; }
 summary { font-size: .83rem; font-weight: 600; color: var(--ink); }
 summary::marker { color: var(--accent); }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.field-grid > label:nth-child(odd):last-child { grid-column: 1 / -1; }
 .field-grid label { display: grid; gap: 5px; }
 .run-fields { margin-top: 0; }
 .form-actions { display: grid; gap: 5px; margin-top: auto; padding-top: 5px; }
 .training-setup .form-actions > button { width: 100%; }
 .primary, .secondary, .upload { border-radius: 2px; border: 1px solid var(--line); min-height: 40px; padding: 9px 11px; font-weight: 680; font-size: .83rem; }
 .primary { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--accent); border-color: var(--accent); color: #ffffff; margin-top: 4px; }
+.primary:disabled { opacity: 1; background: #7d594f; border-color: #7d594f; color: #ffffff; }
 .primary:enabled:hover { background: #873017; }
 .primary span { font-size: 1.08rem; line-height: 1; }
 .secondary, .upload { background: var(--screen); border-color: #c9cbd2; color: var(--ink); text-align: center; }

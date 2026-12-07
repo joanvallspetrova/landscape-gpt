@@ -182,7 +182,16 @@ def train(args):
     sample_rng = torch.Generator().manual_seed(args.seed + 1)
     if saved is not None:
         saved_identity = saved["identity"]
-        if {"size": checkpoint_size(saved_identity), "direction": checkpoint_direction(saved_identity), **saved_identity} != identity:
+        def comparable_identity(value):
+            normalized = {
+                "size": checkpoint_size(value),
+                "direction": checkpoint_direction(value),
+                **value,
+            }
+            normalized.pop("validation_images", None)
+            return normalized
+
+        if comparable_identity(saved_identity) != comparable_identity(identity):
             raise ValueError("Checkpoint uses different data, model preset, size, or tokenizer. Start a new run instead.")
         model.load_state_dict(saved["model"])
         optimizer.load_state_dict(saved["optimizer"])

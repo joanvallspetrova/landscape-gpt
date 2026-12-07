@@ -8,8 +8,11 @@ def expand_full_model(model, source):
     """Double the width and add layers while preserving the original logits."""
     for name in ("tokens", "rows", "columns"):
         getattr(model, name).weight.copy_(source[f"{name}.weight"].repeat(1, 2))
+    source_layers = sum(
+        1 for key in source if key.startswith("blocks.") and key.endswith(".attention_norm.weight")
+    )
     for index, block in enumerate(model.blocks):
-        if index >= 10:
+        if index >= source_layers:
             # A zero output makes each new residual block an identity at initialization.
             block.attention.out.weight.zero_()
             block.ff_out.weight.zero_()

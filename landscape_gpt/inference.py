@@ -17,10 +17,16 @@ from training.runtime import autocast_for, device_for, load_checkpoint, to_image
 
 
 @torch.inference_mode()
-def complete(image, path, count, temperature, top_k, seed, device):
-    checkpoint = load_checkpoint(path)
+def complete(image, path, count, temperature, top_k, seed, device, *, checkpoint=None):
+    if checkpoint is None:
+        checkpoint = load_checkpoint(path)
     if checkpoint["identity"]["stage"] != "gpt":
         raise ValueError(f"{path} is a tokenizer checkpoint. Choose a checkpoint in the gpt folder.")
+    if "image_tokenizer" not in checkpoint:
+        raise ValueError(
+            f"{path} does not contain an embedded image_tokenizer. "
+            "Choose a self-contained GPT checkpoint that includes image_tokenizer weights."
+        )
     name = checkpoint["identity"]["preset"]
     preset = preset_for(name, checkpoint_size(checkpoint["identity"]))
     direction = checkpoint_direction(checkpoint["identity"])

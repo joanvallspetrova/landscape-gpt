@@ -257,6 +257,7 @@ function showTraining(settings) {
   byId("stage").value = settings.stage;
   byId("preset").value = settings.preset;
   byId("dataset").value = settings.dataset;
+  byId("direction").value = settings.direction ?? "right";
   showTrainingOverrides(settings);
   showPreparation(settings);
 }
@@ -334,8 +335,17 @@ function renderControls() {
   const target = byId("steps");
   const preset = state.presets[byId("preset").value];
   const stage = byId("stage").value;
+  const isNewTokenizerRun = !byId("run").value && stage === "tokenizer";
+  const directionControl = byId("direction");
   const trainingDirection = busy && state.job.stage !== "prepare"
-    ? state.job.settings?.direction : byId("run").value ? state.history.direction : "right";
+    ? state.job.settings?.direction
+    : byId("run").value
+      ? state.history.direction
+      : directionControl.value || "right";
+  if (!isNewTokenizerRun && trainingDirection) {
+    directionControl.value = trainingDirection;
+  }
+  directionControl.disabled = locked || state.checkingRun || !isNewTokenizerRun;
   byId("training-direction").textContent = trainingDirection === "bottom"
     ? "Top half visible · bottom half generated" : "Left half visible · right half generated";
   const metrics = state.history.metrics;
@@ -449,7 +459,7 @@ byId("train-form").addEventListener("submit", (event) => {
   }
   submitJob("/api/train", {
     preset: byId("preset").value, dataset: byId("dataset").value, run: byId("run").value,
-    stage, steps, resume: state.history.resumable, device: byId("device").value,
+    stage, direction: byId("direction").value, steps, resume: state.history.resumable, device: byId("device").value,
     batchSize: readNumber("batch-size"), accumulation: readNumber("accumulation"), evalEvery: readNumber("eval-every"),
   }, "train-message");
 });
